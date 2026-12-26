@@ -10,6 +10,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -19,9 +20,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.unit.dp
 import com.ananya.swipespace.R
+import com.ananya.swipespace.appContainer
+import com.ananya.swipespace.domain.formatBytes
 import com.ananya.swipespace.data.media.MediaFilter
 import com.ananya.swipespace.permissions.MediaAccess
 import com.ananya.swipespace.ui.components.PartialAccessBanner
@@ -35,7 +41,11 @@ fun HomeScreen(
     access: MediaAccess,
     onRequestMoreAccess: () -> Unit,
     onStart: (MediaFilter) -> Unit,
+    onReview: () -> Unit,
 ) {
+    val decisions = LocalContext.current.appContainer.decisionRepository
+    val vm: HomeViewModel = viewModel(factory = HomeViewModel.factory(decisions))
+    val marked by vm.marked.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableStateOf(MediaFilter.All) }
 
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) }) { padding ->
@@ -57,6 +67,11 @@ fun HomeScreen(
             }
             Button(onClick = { onStart(filter) }, modifier = Modifier.fillMaxWidth()) {
                 Text("Start swiping")
+            }
+            if (marked.count > 0) {
+                OutlinedButton(onClick = onReview, modifier = Modifier.fillMaxWidth()) {
+                    Text("Review ${marked.count} marked (${formatBytes(marked.bytes)})")
+                }
             }
         }
     }

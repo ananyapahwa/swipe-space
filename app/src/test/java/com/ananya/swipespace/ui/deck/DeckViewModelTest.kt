@@ -1,7 +1,7 @@
 package com.ananya.swipespace.ui.deck
 
 import com.ananya.swipespace.data.media.MediaFilter
-import com.ananya.swipespace.data.repo.InMemoryDecisionRepository
+import com.ananya.swipespace.testutil.FakeDecisionRepository
 import com.ananya.swipespace.domain.Decision
 import com.ananya.swipespace.testutil.FakeMediaRepository
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +22,7 @@ class DeckViewModelTest {
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun vm(media: FakeMediaRepository, decisions: InMemoryDecisionRepository = InMemoryDecisionRepository()) =
+    private fun vm(media: FakeMediaRepository, decisions: FakeDecisionRepository = FakeDecisionRepository()) =
         DeckViewModel(media, decisions, MediaFilter.All)
 
     @Test fun showsLargestFirst() = runTest {
@@ -31,7 +31,7 @@ class DeckViewModelTest {
     }
 
     @Test fun swipesAreSaved_andUndoForgetsThem() = runTest {
-        val decisions = InMemoryDecisionRepository()
+        val decisions = FakeDecisionRepository()
         val vm = vm(FakeMediaRepository(300, 200, 100), decisions)
         vm.decide(Decision.Delete)
         vm.decide(Decision.Keep)
@@ -44,7 +44,7 @@ class DeckViewModelTest {
 
     @Test fun decidedFiles_areNotShownAgain_inANewSession() = runTest {
         val media = FakeMediaRepository(300, 200, 100)
-        val decisions = InMemoryDecisionRepository()
+        val decisions = FakeDecisionRepository()
         vm(media, decisions).apply { decide(Decision.Keep); decide(Decision.Delete) }
 
         val second = vm(media, decisions)
@@ -54,7 +54,7 @@ class DeckViewModelTest {
     @Test fun pagesPastDecidedFiles_andHandlesThousandsOfItems() = runTest {
         // 2,000 files; the 120 largest were already decided, so the first pages are skipped.
         val media = FakeMediaRepository(*LongArray(2_000) { 10_000L - it })
-        val decisions = InMemoryDecisionRepository()
+        val decisions = FakeDecisionRepository()
         val first = vm(media, decisions)
         repeat(120) { first.decide(Decision.Keep) }
 
@@ -77,6 +77,19 @@ class DeckViewModelTest {
         val s = vm(FakeMediaRepository()).state.value
         assertTrue(s.finished)
         assertEquals(0, s.deck.totals.markedCount)
+    }
+
+    @Test fun resetKept_bringsKeptFilesBack_butNotMarkedOnes() = runTest {
+        val media = FakeMediaRepository(300, 200, 100)
+        val decisions = FakeDecisionRepository()
+        val vm = vm(media, decisions)
+        vm.decide(Decision.Keep) // 1
+        vm.decide(Decision.Delete) // 2
+        vm.decide(Decision.Keep) // 3
+        assertTrue(vm.state.value.finished)
+
+        vm.resetKept()
+        assertEquals(listOf(1L, 3L), vm.state.value.deck.queue.map { it.id })
     }
 
     @Test fun fileDeletedByAnotherApp_disappearsOnResume() = runTest {

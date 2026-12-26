@@ -44,22 +44,25 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ananya.swipespace.appContainer
+import com.ananya.swipespace.data.db.CountAndSize
 import com.ananya.swipespace.data.media.MediaFilter
 import com.ananya.swipespace.domain.Decision
 import com.ananya.swipespace.domain.Totals
+import com.ananya.swipespace.domain.fileCount
 import com.ananya.swipespace.domain.formatBytes
 import com.ananya.swipespace.permissions.MediaAccess
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DeckScreen(filter: MediaFilter, access: MediaAccess, onBack: () -> Unit) {
+fun DeckScreen(filter: MediaFilter, access: MediaAccess, onBack: () -> Unit, onReview: () -> Unit) {
     val container = LocalContext.current.appContainer
     val vm: DeckViewModel = viewModel(
         key = "deck-${filter.name}",
         factory = DeckViewModel.factory(container.mediaRepository, container.decisionRepository, filter),
     )
     val state by vm.state.collectAsStateWithLifecycle()
+    val marked by vm.marked.collectAsStateWithLifecycle()
 
     LifecycleResumeEffect(access) {
         vm.onResume(forceReload = access == MediaAccess.Partial)
@@ -78,6 +81,9 @@ fun DeckScreen(filter: MediaFilter, access: MediaAccess, onBack: () -> Unit) {
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                 },
+                actions = {
+                    TextButton(onClick = onReview) { Text("Review (${marked.count})") }
+                },
             )
         },
     ) { padding ->
@@ -86,7 +92,7 @@ fun DeckScreen(filter: MediaFilter, access: MediaAccess, onBack: () -> Unit) {
             when {
                 state.error != null -> Message(state.error!!, "Try again", vm::retry)
                 current != null -> Deck(state, onDecide = vm::decide, onUndo = vm::undo)
-                state.finished -> Finished(state, filter, onUndo = vm::undo, onBack = onBack)
+                state.finished -> Finished(state, filter, marked, onUndo = vm::undo, onBack = onBack, onReview = onReview, onResetKept = vm::resetKept)
                 else -> CircularProgressIndicator(Modifier.align(Alignment.Center))
             }
         }
@@ -192,7 +198,15 @@ private fun DeckButtons(canUndo: Boolean, onDelete: () -> Unit, onUndo: () -> Un
 
 /** No cards left: either the user went through everything, or there was nothing to show. */
 @Composable
-private fun Finished(state: DeckUiState, filter: MediaFilter, onUndo: () -> Unit, onBack: () -> Unit) {
+private fun Finished(
+    state: DeckUiState,
+    filter: MediaFilter,
+    marked: CountAndSize,
+    onUndo: () -> Unit,
+    onBack: () -> Unit,
+    onReview: () -> Unit,
+    onResetKept: () -> Unit,
+) {
     val totals = state.deck.totals
     val swipedThisSession = totals.markedCount + totals.keptCount > 0
     Column(
@@ -203,19 +217,26 @@ private fun Finished(state: DeckUiState, filter: MediaFilter, onUndo: () -> Unit
         if (swipedThisSession) {
             Text("All done!", style = MaterialTheme.typography.headlineMedium)
             Text(
-                "You marked ${totals.markedCount} files (${formatBytes(totals.markedBytes)}) for deletion " +
+                "You marked ${fileCount(totals.markedCount)} (${formatBytes(totals.markedBytes)}) for deletion " +
                     "and kept ${totals.keptCount}.",
                 textAlign = TextAlign.Center,
             )
         } else {
             Text("Nothing to review", style = MaterialTheme.typography.headlineMedium)
             Text(
-                "No ${filter.label.lowercase()} were found, or you've already decided on all of them.",
+                "No ${if (filter == MediaFilter.All) "photos or videos" else filter.label.lowercase()} were found, " +
+                    "or you've already decided on all of them.",
                 textAlign = TextAlign.Center,
             )
         }
-        Button(onClick = onBack) { Text("Back to home") }
+        if (marked.count > 0) {
+            Button(onClick = onReview) { Text("Review ${marked.count} marked (${formatBytes(marked.bytes)})") }
+            OutlinedButton(onClick = onBack) { Text("Back to home") }
+        } else {
+            Button(onClick = onBack) { Text("Back to home") }
+        }
         if (state.deck.canUndo) TextButton(onClick = onUndo) { Text("Undo last swipe") }
+        TextButton(onClick = onResetKept) { Text("Show kept files again") }
     }
 }
 

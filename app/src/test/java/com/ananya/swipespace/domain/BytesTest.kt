@@ -19,4 +19,10 @@ class BytesTest {
         assertEquals("1:05", formatDuration(65_000))
         assertEquals("1:02:03", formatDuration(3_723_000))
     }
+
+    @Test fun fileCounts() {
+        assertEquals("1 file", fileCount(1))
+        assertEquals("0 files", fileCount(0))
+        assertEquals("12 files", fileCount(12))
+    }
 }

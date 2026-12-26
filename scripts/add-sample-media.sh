@@ -48,4 +48,4 @@ echo "Recording 3 short videos (about 10 seconds)..."
 echo "Asking Android to index the new files..."
 "$ADB" shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null
 
-echo "Done. Open SwipeSpace and tap 'Show largest files'."
+echo "Done. Open SwipeSpace and tap 'Start swiping'."

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.ananya.swipespace.data.db.CountAndSize
 import com.ananya.swipespace.data.media.MediaFilter
 import com.ananya.swipespace.data.media.PageKey
 import com.ananya.swipespace.data.repo.DecisionRepository
@@ -16,8 +17,10 @@ import com.ananya.swipespace.domain.Decision
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -39,7 +42,8 @@ data class DeckUiState(
  * Runs the swipe deck. It keeps only a small buffer of upcoming cards in memory and loads
  * the next page from MediaStore when the buffer runs low, so 10,000+ files are no problem.
  *
- * Swiping never deletes anything: it only records a decision through [DecisionRepository].
+ * Swiping never deletes anything: it only records a decision through [DecisionRepository],
+ * which saves it straight away, so closing the app loses nothing.
  */
 class DeckViewModel(
     private val media: MediaRepository,
@@ -49,6 +53,10 @@ class DeckViewModel(
 
     private val _state = MutableStateFlow(DeckUiState())
     val state: StateFlow<DeckUiState> = _state.asStateFlow()
+
+    /** Everything marked for deletion so far, across all sessions (for the Review button). */
+    val marked: StateFlow<CountAndSize> = decisions.markedTotals()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CountAndSize.ZERO)
 
     private var nextKey: PageKey? = null
     private var loadJob: Job? = null
@@ -79,6 +87,21 @@ class DeckViewModel(
     }
 
     fun retry() = reload()
+
+    /** Forget every "keep" so those files come back into the deck. */
+    fun resetKept() {
+        viewModelScope.launch {
+            guard {
+                writeLock.withLock { decisions.resetKept() }
+                // Kept swipes can't be undone any more (they're forgotten), and the deck skips
+                // anything in its undo history, so drop them or they'd never reappear.
+                _state.update { s ->
+                    s.copy(deck = s.deck.copy(history = s.deck.history.filter { it.decision == Decision.Delete }))
+                }
+                reload()
+            }
+        }
+    }
 
     /**
      * Called when the app returns to the foreground. If the gallery changed (another app
