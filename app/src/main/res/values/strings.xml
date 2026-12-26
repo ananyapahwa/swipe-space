@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">SwipeSpace</string>
+
+    <string name="permission_title">Let SwipeSpace see your photos and videos</string>
+    <string name="permission_body">SwipeSpace shows your largest photos and videos so you can decide what to keep. Everything stays on your phone. Nothing is deleted until you confirm, and Android asks you again before anything is removed.</string>
+    <string name="permission_allow">Allow access</string>
+    <string name="permission_denied_body">SwipeSpace can\'t work without access to your photos and videos.</string>
+    <string name="permission_try_again">Try again</string>
+    <string name="permission_blocked_body">Access was denied and Android won\'t ask again. Open Settings → Permissions → Photos and videos and choose \"Allow all\".</string>
+    <string name="permission_open_settings">Open Settings</string>
+
+    <string name="partial_access_banner">You\'ve shared only some photos and videos. SwipeSpace can only help with those.</string>
+    <string name="partial_access_action">Choose more</string>
+</resources>
