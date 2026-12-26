@@ -17,6 +17,9 @@ interface MediaRepository {
     suspend fun loadPage(filter: MediaFilter, after: PageKey?, limit: Int): List<MediaItem>
     suspend fun summary(filter: MediaFilter): MediaSummary
     suspend fun generation(): Long
+
+    /** Which of [ids] still exist in the gallery. */
+    suspend fun existing(ids: Collection<Long>): Set<Long>
 }
 
 /** The real implementation: MediaStore queries, moved onto a background thread. */
@@ -30,6 +33,8 @@ class MediaStoreRepository(
     override suspend fun summary(filter: MediaFilter) = withContext(io) { source.summary(filter) }
 
     override suspend fun generation() = withContext(io) { source.generation() }
+
+    override suspend fun existing(ids: Collection<Long>) = withContext(io) { source.existing(ids) }
 }
 
 /** Where the page after [this] one starts. */

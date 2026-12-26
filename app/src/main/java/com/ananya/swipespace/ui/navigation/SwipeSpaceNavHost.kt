@@ -9,13 +9,13 @@ import androidx.navigation.navArgument
 import com.ananya.swipespace.data.media.MediaFilter
 import com.ananya.swipespace.permissions.MediaAccess
 import com.ananya.swipespace.ui.home.HomeScreen
-import com.ananya.swipespace.ui.largest.LargestFilesScreen
+import com.ananya.swipespace.ui.deck.DeckScreen
 
 /** Names of every screen. Deck, Review and Trash are added in later steps. */
 object Routes {
     const val HOME = "home"
-    const val LARGEST = "largest/{filter}"
-    fun largest(filter: MediaFilter) = "largest/${filter.name}"
+    const val DECK = "deck/{filter}"
+    fun deck(filter: MediaFilter) = "deck/${filter.name}"
 }
 
 @Composable
@@ -26,12 +26,12 @@ fun SwipeSpaceNavHost(access: MediaAccess, onRequestMoreAccess: () -> Unit) {
             HomeScreen(
                 access = access,
                 onRequestMoreAccess = onRequestMoreAccess,
-                onShowLargest = { filter -> navController.navigate(Routes.largest(filter)) },
+                onStart = { filter -> navController.navigate(Routes.deck(filter)) },
             )
         }
-        composable(Routes.LARGEST, arguments = listOf(navArgument("filter") { type = NavType.StringType })) { entry ->
+        composable(Routes.DECK, arguments = listOf(navArgument("filter") { type = NavType.StringType })) { entry ->
             val filter = MediaFilter.valueOf(entry.arguments?.getString("filter") ?: MediaFilter.All.name)
-            LargestFilesScreen(filter = filter, access = access, onBack = { navController.popBackStack() })
+            DeckScreen(filter = filter, access = access, onBack = { navController.popBackStack() })
         }
     }
 }

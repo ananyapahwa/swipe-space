@@ -66,6 +66,27 @@ class MediaStoreSource(private val context: Context) {
     }
 
     /**
+     * Which of [ids] still exist (not deleted or trashed by another app). Asks in chunks,
+     * because SQLite limits how many ? placeholders one query may have.
+     */
+    fun existing(ids: Collection<Long>): Set<Long> {
+        val found = HashSet<Long>()
+        ids.distinct().chunked(500).forEach { chunk ->
+            val args = Bundle().apply {
+                putString(
+                    ContentResolver.QUERY_ARG_SQL_SELECTION,
+                    "${FileColumns._ID} IN (${chunk.joinToString(",") { "?" }})",
+                )
+                putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, chunk.map { it.toString() }.toTypedArray())
+            }
+            resolver.query(filesUri, arrayOf(FileColumns._ID), args, null)?.use { c ->
+                while (c.moveToNext()) found += c.getLong(0)
+            }
+        }
+        return found
+    }
+
+    /**
      * A number that changes whenever anything in MediaStore changes (a new photo, a deletion
      * by another app...). Comparing it before and after lets us skip reloading when nothing changed.
      */

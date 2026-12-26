@@ -27,15 +27,14 @@ import com.ananya.swipespace.permissions.MediaAccess
 import com.ananya.swipespace.ui.components.PartialAccessBanner
 
 /**
- * Filters and an entry point. Step (c) turns the button into "Start" for the swipe deck;
- * step (f) adds the storage stats.
+ * Filters and the Start button. Step (f) adds the storage stats.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     access: MediaAccess,
     onRequestMoreAccess: () -> Unit,
-    onShowLargest: (MediaFilter) -> Unit,
+    onStart: (MediaFilter) -> Unit,
 ) {
     var filter by rememberSaveable { mutableStateOf(MediaFilter.All) }
 
@@ -56,8 +55,8 @@ fun HomeScreen(
                     FilterChip(selected = f == filter, onClick = { filter = f }, label = { Text(f.label) })
                 }
             }
-            Button(onClick = { onShowLargest(filter) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Show largest files")
+            Button(onClick = { onStart(filter) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Start swiping")
             }
         }
     }

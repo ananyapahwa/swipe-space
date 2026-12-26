@@ -7,6 +7,8 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.video.VideoFrameDecoder
 import com.ananya.swipespace.data.media.MediaStoreSource
+import com.ananya.swipespace.data.repo.DecisionRepository
+import com.ananya.swipespace.data.repo.InMemoryDecisionRepository
 import com.ananya.swipespace.data.repo.MediaRepository
 import com.ananya.swipespace.data.repo.MediaStoreRepository
 
@@ -37,6 +39,9 @@ class SwipeSpaceApp : Application(), SingletonImageLoader.Factory {
  */
 class AppContainer(val appContext: Context) {
     val mediaRepository: MediaRepository by lazy { MediaStoreRepository(MediaStoreSource(appContext)) }
+
+    // In memory for now; step (d) swaps in the Room database here and nothing else changes.
+    val decisionRepository: DecisionRepository by lazy { InMemoryDecisionRepository() }
 }
 
 /** Shortcut so any Context can reach the container: `context.appContainer`. */
